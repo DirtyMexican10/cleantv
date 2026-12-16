@@ -6,13 +6,28 @@
     android:background="#000000"
     android:clipChildren="false">
 
-    <ImageView
-        android:id="@+id/wallpaper"
+    <!-- Two background layers that crossfade (WallpaperRotator); in their own frame so reordering
+         them never puts a picture above the page. -->
+    <FrameLayout
+        android:id="@+id/wallpapers"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="centerCrop"
-        android:visibility="gone" />
+        android:importantForAccessibility="noHideDescendants">
+
+        <ImageView
+            android:id="@+id/wallpaper"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/wallpaper2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <ScrollView
         android:id="@+id/scroll"

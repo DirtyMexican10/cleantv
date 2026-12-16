@@ -30,11 +30,32 @@
         <item>com.android.tv.settings</item>
     </string-array>
 
-    <!-- Optional wallpaper: push a JPG/PNG to
-         /sdcard/Android/data/com.cleantv.launcher/files/wallpaper.jpg
-         Without it the background stays pitch black. -->
+    <!-- Background. Pictures live in the launcher's own folder on the TV:
+           /sdcard/Android/data/com.cleantv.launcher/files/
+         First match wins:
+           wallpapers/<today>/   your photos for today: christmas, summer, autumn, winter or spring
+           built-in art          drawn seasonal backgrounds (wallpaper_builtin)
+           wallpapers/<season>/  the season's photos, also over Christmas when built-in art is off
+           wallpapers/           photos for any time of year
+           wallpaper.jpg         one fixed picture
+         Nothing at all = pitch black. New photos are picked up at the next change, no restart needed. -->
+    <string name="wallpaper_folder">wallpapers</string>
     <string name="wallpaper_file">wallpaper.jpg</string>
-    <!-- 0..255, darkens the wallpaper so text stays readable. -->
+    <!-- Follow the seasons (and Christmas). Off = only wallpapers/, wallpaper.jpg, then built-in art. -->
+    <bool name="wallpaper_seasonal">true</bool>
+    <!-- auto (from the TV's time zone), north or south. South: Dec-Feb is summer. -->
+    <string name="wallpaper_hemisphere">auto</string>
+    <!-- 1 to 26 December uses the christmas pictures. -->
+    <bool name="wallpaper_christmas">true</bool>
+    <!-- Draw seasonal art when there are no photos for today. false = black, as before. -->
+    <bool name="wallpaper_builtin">true</bool>
+    <!-- Minutes between changes while Home is on screen; 0 = no timer. -->
+    <integer name="wallpaper_interval_min">10</integer>
+    <!-- Also change each time you come back to Home from an app. -->
+    <bool name="wallpaper_change_on_home">true</bool>
+    <!-- Photos in random order (true) or by file name (false). -->
+    <bool name="wallpaper_shuffle">true</bool>
+    <!-- 0..255, darkens photos so text stays readable (the built-in art is dark already). -->
     <integer name="wallpaper_dim">110</integer>
 
     <!-- Variable font in assets/, and the weights used for each text style. -->

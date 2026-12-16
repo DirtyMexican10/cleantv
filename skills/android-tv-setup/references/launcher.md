@@ -120,8 +120,20 @@ The black frames before the first one are the process start; skeletons cannot co
 
 ## 6. Wallpaper and changes later
 
-- Wallpaper: push a JPG to `/sdcard/Android/data/com.cleantv.launcher/files/wallpaper.jpg`, force-stop the
-  launcher, press Home. Darkening: `wallpaper_dim` in config.xml.
+- Background: seasonal by default. With no photos the launcher draws its own dark seasonal art (summer dusk,
+  autumn leaves, winter snow, spring blossom, Christmas lights 1-26 Dec) and draws a new variation at every change:
+  every `wallpaper_interval_min` minutes while Home is on screen, and on each return to Home. The season follows the
+  TV's time zone (`wallpaper_hemisphere` auto/north/south; southern: Dec-Feb is summer). Nothing runs while an app is open.
+- Own photos: push them into a folder per season under `/sdcard/Android/data/com.cleantv.launcher/files/wallpapers/`
+  (`christmas/`, `summer/`, `autumn/`, `winter/`, `spring/`), or straight into `wallpapers/` for all year. Photos for
+  today beat the drawn art; new files are picked up at the next change, no restart. JPG/PNG/WebP, any size (scaled
+  to the screen, EXIF rotation honoured). Example:
+  `adb push C:\photos\beach\. /sdcard/Android/data/com.cleantv.launcher/files/wallpapers/summer/`
+  Photos are darkened by `wallpaper_dim`; the drawn art is dark already. A single `files/wallpaper.jpg` still works.
+  All switches are in the background block of config.xml (`wallpaper_builtin` false = black when there are no photos).
+- Updating an installed launcher from a newer skill: `build-install.sh` copies the source into `tvs/<model>/launcher`
+  only once, so copy the new `app/src/main/java/**` and `res/layout/**` over that copy, add any new keys from the
+  skill's `res/values/config.xml` to the TV's own config.xml (keep its dock and other values), then run it again.
 - Dock or order: edit config.xml, run `build-install.sh`.
 - Wi-Fi name on the pill (Q-L4): needs location. `pm grant com.cleantv.launcher android.permission.ACCESS_FINE_LOCATION`
   and `setting.py put secure location_mode 3`. Without it the pill reads "Wi-Fi".

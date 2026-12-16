@@ -12,10 +12,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.graphics.PorterDuff;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
@@ -40,7 +37,6 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -49,7 +45,6 @@ import android.widget.Toast;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import java.io.File;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -84,7 +79,7 @@ public class MainActivity extends Activity {
     private TextView[] pills;
     private LinearLayout inputsMenu;
     private GlassHighlight highlight;
-    private ImageView wallpaper;
+    private WallpaperRotator wallpapers;
 
     private float dp, radius;
     private int columns, cardH, gap;
@@ -151,7 +146,6 @@ public class MainActivity extends Activity {
         gridTitle = findViewById(R.id.gridTitle);
         inputsMenu = findViewById(R.id.inputsMenu);
         highlight = findViewById(R.id.highlight);
-        wallpaper = findViewById(R.id.wallpaper);
         pills = new TextView[]{findViewById(R.id.pillInputs), findViewById(R.id.pillWifi), findViewById(R.id.pillSettings)};
 
         thin = font(R.integer.clock_weight);
@@ -163,7 +157,7 @@ public class MainActivity extends Activity {
 
         layoutGeometry();
         styleChrome();
-        loadWallpaper();
+        wallpapers = new WallpaperRotator(this, findViewById(R.id.wallpaper), findViewById(R.id.wallpaper2), prefs);
         showSkeletons();
         reloadApps();
 
@@ -184,6 +178,7 @@ public class MainActivity extends Activity {
         unregisterReceiver(packageReceiver);
         cm.unregisterNetworkCallback(netCallback);
         if (shimmer != null) shimmer.stop();
+        wallpapers.destroy();
         io.shutdown();
         super.onDestroy();
     }
@@ -197,6 +192,7 @@ public class MainActivity extends Activity {
         tf.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         registerReceiver(timeReceiver, tf);
         updateClock();
+        wallpapers.onResume();
         // Back home from an app that needed the DPI bypass: switch it off. The flag lives in prefs
         // so it survives the launcher being killed while the app was open.
         if (!dpiLaunching && prefs.getBoolean("dpi_on", false)) {
@@ -209,6 +205,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         resumed = false;
         unregisterReceiver(timeReceiver);
+        wallpapers.onPause();
         rememberFocus();
         super.onPause();
     }
@@ -299,25 +296,6 @@ public class MainActivity extends Activity {
         ((FrameLayout.LayoutParams) glow.getLayoutParams()).setMarginStart(px(60));
         ((FrameLayout.LayoutParams) glow.getLayoutParams()).bottomMargin = -px(170);
         glow.setScaleX(2.3f);
-    }
-
-    private void loadWallpaper() {
-        File f = new File(getExternalFilesDir(null), getString(R.string.wallpaper_file));
-        if (!f.isFile()) return;
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(f.getPath(), o);
-        int target = getResources().getDisplayMetrics().widthPixels;
-        o.inSampleSize = 1;
-        while (o.outWidth / (o.inSampleSize * 2) >= target) o.inSampleSize *= 2;
-        o.inJustDecodeBounds = false;
-        o.inPreferredConfig = Bitmap.Config.RGB_565;
-        Bitmap b = BitmapFactory.decodeFile(f.getPath(), o);
-        if (b == null) return;
-        wallpaper.setImageBitmap(b);
-        wallpaper.setColorFilter(Color.argb(getResources().getInteger(R.integer.wallpaper_dim), 0, 0, 0),
-                PorterDuff.Mode.SRC_ATOP);
-        wallpaper.setVisibility(View.VISIBLE);
     }
 
     private int px(float v) {
