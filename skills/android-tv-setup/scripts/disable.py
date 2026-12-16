@@ -11,7 +11,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tvlib import BACKUP, ensure_backup_dir, packages, sh  # noqa: E402
+from tvlib import BACKUP, ensure_backup_dir, packages, q, sh  # noqa: E402
 
 LOG = os.path.join(BACKUP, "disabled-by-us.txt")
 
@@ -44,10 +44,15 @@ def main(path):
                  "package is disabled. Forget and re-join the network in Settings first.")
 
     ensure_backup_dir()
-    done = set(open(LOG).read().split()) if os.path.exists(LOG) else set()
+    done = set(open(LOG, encoding="utf-8").read().split()) if os.path.exists(LOG) else set()
+    # Packages the TV shipped disabled are not ours: restore.py must leave them off.
+    before_path = os.path.join(BACKUP, "packages-disabled-before.txt")
+    if not os.path.exists(before_path):
+        sys.exit("no backup/packages-disabled-before.txt: run backup.py first")
+    before = set(open(before_path, encoding="utf-8").read().split())
     refused = 0
     for p in pkgs:
-        out = sh(f"pm disable-user --user 0 {p}")
+        out = sh(f"pm disable-user --user 0 {q(p)}")
         refused += "SecurityException" in out or "Exception" in out
         print(f"{p}: {out.splitlines()[0] if out else '(no output)'}")
     disabled = set(packages("-d"))
@@ -59,9 +64,12 @@ def main(path):
     if pkgs and not ok and refused:
         print("every package was refused: this firmware blocks pm disable-user. Stop debloating; "
               "fall back to the TV's privacy toggles and DNS blocking.")
-    with open(LOG, "a") as f:
+    already = [p for p in ok if p in before]
+    if already:
+        print(f"already disabled before CleanTV, not logged for restore: {already}")
+    with open(LOG, "a", encoding="utf-8") as f:
         for p in ok:
-            if p not in done:
+            if p not in done and p not in before:
                 f.write(p + "\n")
 
 

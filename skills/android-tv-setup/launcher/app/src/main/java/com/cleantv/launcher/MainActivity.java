@@ -346,6 +346,10 @@ public class MainActivity extends Activity {
 
     private void showApps(AppRepository r) {
         boolean first = shimmer != null;
+        // Cold start: go back to the app opened last. A later reload (an app installed or updated
+        // in the background) keeps whatever the user is on now instead of jumping away.
+        AppRepository.App current = first ? null : focusedApp();
+        String keep = first ? prefs.getString("pkg", null) : current == null ? null : current.pkg;
         if (first) {
             shimmer.stop();
             shimmer = null;
@@ -356,15 +360,21 @@ public class MainActivity extends Activity {
         gridRv.setAdapter(new TileAdapter(repo.grid, cardH, gap, radius, regular, first));
         gridTitle.setVisibility(repo.grid.isEmpty() ? View.GONE : View.VISIBLE);
         prefs.edit().putInt("dock_n", repo.dock.size()).putInt("grid_n", repo.grid.size()).apply();
-        if (zone != MENU && zone != TOP) restoreFocus();
+        if (zone != MENU && zone != TOP) restoreFocus(keep);
+        else clampFocus();
         afterLayout(() -> applyFocus(false));
     }
 
-    private void restoreFocus() {
-        String pkg = prefs.getString("pkg", null);
-        zone = repo.dock.isEmpty() ? (repo.grid.isEmpty() ? TOP : GRID) : DOCK;
+    private void clampFocus() {
         dockIdx = Math.min(dockIdx, Math.max(0, repo.dock.size() - 1));
         gridIdx = Math.min(gridIdx, Math.max(0, repo.grid.size() - 1));
+    }
+
+    private void restoreFocus(String pkg) {
+        clampFocus();
+        // Stay in the current zone if it still has apps; otherwise fall back to dock, grid, top.
+        boolean keepZone = (zone == DOCK && !repo.dock.isEmpty()) || (zone == GRID && !repo.grid.isEmpty());
+        if (!keepZone) zone = repo.dock.isEmpty() ? (repo.grid.isEmpty() ? TOP : GRID) : DOCK;
         if (pkg == null) return;
         for (int i = 0; i < repo.dock.size(); i++)
             if (repo.dock.get(i).pkg.equals(pkg)) {

@@ -4,6 +4,8 @@ Scripts run from the TV's work directory (tvs/<model>/). The TV address comes fr
 TV_HOST[/TV_PORT] or from a file ./.tv holding "IP:PORT".
 """
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -38,8 +40,10 @@ def find_serial():
     if os.environ.get("TV_HOST"):
         return f"{os.environ['TV_HOST']}:{os.environ.get('TV_PORT', '5555')}"
     if os.path.isfile(".tv"):
-        s = open(".tv").read().split()[0]
-        return s if ":" in s else s + ":5555"
+        words = open(".tv").read().split()
+        if not words:
+            sys.exit("./.tv is empty: write 'IP:5555' to it")
+        return words[0] if ":" in words[0] else words[0] + ":5555"
     sys.exit("TV address unknown: write 'IP:5555' to ./.tv or set TV_HOST")
 
 
@@ -70,6 +74,24 @@ def sh(cmd):
     """Run one shell command on the TV, return stdout+stderr as text."""
     r = adb("shell", cmd)
     return (r.stdout + r.stderr).decode("utf-8", errors="replace").replace("\r\n", "\n").strip()
+
+
+def q(value):
+    """Quote a value for the TV's shell, so spaces, ';' and empty strings survive."""
+    return shlex.quote(str(value))
+
+
+def appop_mode(pkg, op):
+    """The package's own mode for an app op, or "default" when none is set.
+
+    `cmd appops get` may print a "Uid mode: OP: mode" line before the package line
+    "OP: mode; time=..."; only the package line is what `cmd appops set <pkg>` changes.
+    """
+    for line in sh(f"cmd appops get {q(pkg)} {op}").splitlines():
+        m = re.match(rf"\s*{re.escape(op)}: (\w+)", line)
+        if m:
+            return m.group(1)
+    return "default"
 
 
 def packages(flag=""):

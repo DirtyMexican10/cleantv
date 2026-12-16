@@ -15,7 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from setting import put  # noqa: E402
-from tvlib import BACKUP, ensure_backup_dir, sh  # noqa: E402
+from tvlib import BACKUP, appop_mode, ensure_backup_dir, q, sh  # noqa: E402
 
 LOG = os.path.join(BACKUP, "appops-changes.tsv")
 OPS = ("RECORD_AUDIO", "CAMERA")
@@ -50,8 +50,7 @@ def granted():
 
 
 def mode(pkg, op):
-    out = sh(f"cmd appops get {pkg} {op}")
-    return out.split(":", 1)[1].split(";")[0].strip() if ":" in out else "default"
+    return appop_mode(pkg, op)
 
 
 def scan():
@@ -74,7 +73,7 @@ def set_ops(pkgs, value):
     ensure_backup_dir()
     seen = set()
     if os.path.exists(LOG):
-        seen = {tuple(l.split("\t")[:2]) for l in open(LOG, encoding="utf-8") if l.strip()}
+        seen = {tuple(l.rstrip("\n").split("\t")[:2]) for l in open(LOG, encoding="utf-8") if l.strip()}
     with open(LOG, "a", encoding="utf-8") as log:
         for pkg in pkgs:
             if SYSTEM.match(pkg):
@@ -84,7 +83,8 @@ def set_ops(pkgs, value):
                 old = mode(pkg, op)
                 if (pkg, op) not in seen:
                     log.write(f"{pkg}\t{op}\t{old}\n")
-                sh(f"cmd appops set {pkg} {op} {value}")
+                    seen.add((pkg, op))
+                sh(f"cmd appops set {q(pkg)} {op} {value}")
                 print(f"{pkg} {op}: {old} -> {mode(pkg, op)}")
 
 

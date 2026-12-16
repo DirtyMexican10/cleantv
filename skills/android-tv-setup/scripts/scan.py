@@ -18,11 +18,16 @@ REFUSED = {errno.ECONNREFUSED, 10061}
 
 def local_prefixes():
     """Private /24s of this machine, home-style 192.168.* first. A VPN may own the default route."""
-    ips = {ai[4][0] for ai in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+    try:
+        ips = {ai[4][0] for ai in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+    except OSError:  # this machine's own hostname does not resolve (common on macOS/Linux)
+        ips = set()
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         s.connect(("192.0.2.1", 9))  # no packet is sent; adds the default-route interface
         ips.add(s.getsockname()[0])
+    except OSError:  # no default route
+        pass
     finally:
         s.close()
     private = [ip for ip in ips if ip.startswith(("192.168.", "10.")) or

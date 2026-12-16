@@ -33,7 +33,11 @@ def main(argv):
     for ns in ("system", "secure", "global"):
         save(f"settings-{ns}.txt", sh(f"settings list {ns}"))
     save("home-activities.txt", sh(f"cmd package query-activities --brief {HOME_Q}"))
-    stock = sh(f"cmd package resolve-activity --brief {HOME_Q}").splitlines()[-1].strip()
+    # The last line is the component ("pkg/.Activity"); anything else ("No activity found") is not one.
+    lines = sh(f"cmd package resolve-activity --brief {HOME_Q}").splitlines()
+    stock = lines[-1].strip() if lines and "/" in lines[-1] and " " not in lines[-1].strip() else ""
+    if not stock:
+        print("warning: could not read the stock Home activity; restore.py will not reset Home")
     save("stock-home.txt", stock)
     save("launchable.txt", sh("cmd package query-activities --brief -a android.intent.action.MAIN "
                               "-c android.intent.category.LEANBACK_LAUNCHER"))
@@ -56,7 +60,7 @@ def main(argv):
         f"abi         : {p.get('ro.product.cpu.abi')}",
         f"ram         : {ram}",
         f"adb.secure  : {p.get('ro.adb.secure')}",
-        f"stock home  : {stock}",
+        f"stock home  : {stock or '-'}",
         f"wifi owner  : {', '.join(owners) or '-'}",
         f"google tv   : {'yes' if 'launcherx' in stock else 'no'}",
         f"vendors     : {', '.join(sorted({'.'.join(x.split('.')[:2]) for x in packages('-s') if x.count('.') >= 2 and not x.startswith(('com.android', 'com.google', 'android'))}))}",

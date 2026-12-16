@@ -12,7 +12,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tvlib import BACKUP, ensure_backup_dir, sh  # noqa: E402
+from tvlib import BACKUP, ensure_backup_dir, q, sh  # noqa: E402
 
 LOG = os.path.join(BACKUP, "settings-changes.tsv")
 NAMESPACES = ("global", "secure", "system")
@@ -29,12 +29,12 @@ def put(ns, pairs):
     seen = recorded()
     with open(LOG, "a", encoding="utf-8") as log:
         for key, value in pairs:
-            old = sh(f"settings get {ns} {key}")
+            old = sh(f"settings get {ns} {q(key)}")
             if (ns, key) not in seen:
                 log.write(f"{ns}\t{key}\t{old}\n")
                 seen.add((ns, key))
-            sh(f"settings put {ns} {key} {value}")
-            new = sh(f"settings get {ns} {key}")
+            sh(f"settings put {ns} {q(key)} {q(value)}")
+            new = sh(f"settings get {ns} {q(key)}")
             print(f"{ns} {key}: {old} -> {new}" + ("" if new == value else "  (MISMATCH)"))
 
 
@@ -46,7 +46,7 @@ def main(a):
         put(ns, list(zip(rest[::2], rest[1::2])))
     elif cmd == "get":
         for k in rest:
-            print(f"{k}={sh(f'settings get {ns} {k}')}")
+            print(f"{k}={sh(f'settings get {ns} {q(k)}')}")
     elif cmd == "list":
         for line in sh(f"settings list {ns}").splitlines():
             if any(line.startswith(p) for p in rest):

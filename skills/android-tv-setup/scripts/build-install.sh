@@ -15,8 +15,15 @@ if [ ! -d "$LAUNCHER" ]; then
   echo "copied launcher source to $LAUNCHER - edit app/src/main/res/values/config.xml there"
 fi
 
-# TV address
-if [ -n "${TV_HOST:-}" ]; then TV="$TV_HOST:${TV_PORT:-5555}"; else TV="$(head -1 .tv)"; fi
+# TV address: same rules as tvlib.py (first word of ./.tv, CR/whitespace dropped, :5555 if no port)
+if [ -n "${TV_HOST:-}" ]; then
+  TV="$TV_HOST:${TV_PORT:-5555}"
+else
+  [ -f .tv ] || { echo "TV address unknown: write 'IP:5555' to ./.tv or set TV_HOST"; exit 1; }
+  TV="$(tr -d '\r' < .tv | awk 'NF { print $1; exit }')"
+  [ -n "$TV" ] || { echo "./.tv is empty: write 'IP:5555' to it"; exit 1; }
+  case "$TV" in *:*) ;; *) TV="$TV:5555" ;; esac
+fi
 
 # adb
 ADB_BIN="${ADB:-}"
@@ -25,7 +32,8 @@ for c in "${LOCALAPPDATA:-}/Android/Sdk/platform-tools/adb.exe" "$HOME/Library/A
   [ -z "$ADB_BIN" ] && [ -f "$c" ] && ADB_BIN="$c"
 done
 [ -n "$ADB_BIN" ] || { echo "adb not found"; exit 1; }
-ADB="$ADB_BIN -s $TV"
+# An array, so an adb path with spaces (C:/Users/John Smith/...) stays one word.
+ADB=("$ADB_BIN" -s "$TV")
 
 # Android SDK for Gradle
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
@@ -50,16 +58,19 @@ command -v cygpath >/dev/null && APK="$(cygpath -m "$APK")"
 
 echo "== install on $TV"
 "$ADB_BIN" connect "$TV" >/dev/null
-$ADB push "$APK" /data/local/tmp/launcher.apk >/dev/null
+"${ADB[@]}" push "$APK" /data/local/tmp/launcher.apk >/dev/null
 # pm install over the shell: adb install can hang on Android 14 waiting for an on-screen confirmation.
-$ADB shell pm install -r /data/local/tmp/launcher.apk
-$ADB shell rm /data/local/tmp/launcher.apk
+"${ADB[@]}" shell pm install -r /data/local/tmp/launcher.apk
+"${ADB[@]}" shell rm /data/local/tmp/launcher.apk
+# The Wi-Fi pill shows the network name only with location access (Android 10+); the launcher never asks.
+"${ADB[@]}" shell pm grant com.cleantv.launcher android.permission.ACCESS_FINE_LOCATION \
+  || echo "note: could not grant location; the Wi-Fi pill will say Wi-Fi instead of the network name"
 
 if [ "${1:-}" != "--no-home" ]; then
   echo "== set Home"
-  $ADB shell cmd package set-home-activity com.cleantv.launcher/.MainActivity
-  $ADB shell input keyevent KEYCODE_HOME
+  "${ADB[@]}" shell cmd package set-home-activity com.cleantv.launcher/.MainActivity
+  "${ADB[@]}" shell input keyevent KEYCODE_HOME
   sleep 2
   # set-home-activity can print Success and change nothing; this line is the real answer.
-  $ADB shell "dumpsys activity activities | grep -m1 mFocusedApp"
+  "${ADB[@]}" shell "dumpsys activity activities | grep -m1 mFocusedApp"
 fi

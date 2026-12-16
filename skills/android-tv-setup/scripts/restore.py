@@ -10,7 +10,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tvlib import BACKUP, sh  # noqa: E402
+from tvlib import BACKUP, q, sh  # noqa: E402
 
 
 def read(name):
@@ -20,24 +20,37 @@ def read(name):
 
 def main(args):
     pkgs = args or read("disabled-by-us.txt").split()
+    failed = 0
     for p in pkgs:
-        print(f"{p}: {sh(f'pm enable {p}')}")
-    if args:
-        return
-    for line in read("settings-changes.tsv").splitlines():
-        ns, key, old = (line.split("\t") + ["null"])[:3]
-        cmd = f"settings delete {ns} {key}" if old == "null" else f"settings put {ns} {key} {old}"
-        sh(cmd)
-        print(f"{ns} {key} -> {old}")
-    for line in read("appops-changes.tsv").splitlines():
-        pkg, op, old = line.split("\t")
-        sh(f"cmd appops set {pkg} {op} {old}")
-        print(f"{pkg} {op} -> {old}")
-    stock = read("stock-home.txt").strip()
-    if stock:
-        print(f"home -> {stock}: {sh(f'cmd package set-home-activity {stock}')}")
-    print("done. Remove the launcher with: adb uninstall com.cleantv.launcher")
-
+        out = sh(f"pm enable {q(p)}")
+        failed += "new state: enabled" not in out
+        print(f"{p}: {out}")
+    if not args:
+        for line in read("settings-changes.tsv").splitlines():
+            if not line.strip():
+                continue
+            ns, key, old = (line.split("\t") + ["null"])[:3]
+            cmd = f"settings delete {ns} {q(key)}" if old == "null" else f"settings put {ns} {q(key)} {q(old)}"
+            out = sh(cmd)
+            # put prints nothing on success; delete prints "Deleted N rows".
+            ok = not out or out.startswith("Deleted")
+            failed += not ok
+            print(f"{ns} {key} -> {old}" + ("" if ok else f"  FAILED: {out}"))
+        for line in read("appops-changes.tsv").splitlines():
+            if not line.strip():
+                continue
+            pkg, op, old = line.split("\t")
+            out = sh(f"cmd appops set {q(pkg)} {op} {q(old)}")
+            failed += bool(out)
+            print(f"{pkg} {op} -> {old}" + (f"  FAILED: {out}" if out else ""))
+        stock = read("stock-home.txt").strip()
+        if stock:
+            print(f"home -> {stock}: {sh(f'cmd package set-home-activity {q(stock)}')}")
+    if failed:
+        print(f"\n{failed} item(s) did not restore; see the lines above.")
+    if not args:
+        print("done. Remove the launcher with: adb uninstall com.cleantv.launcher")
+    return 1 if failed else 0
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    sys.exit(main(sys.argv[1:]))

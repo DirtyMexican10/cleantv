@@ -51,7 +51,7 @@ final class AppRepository {
         }
         grid.clear();
         grid.addAll(byPkg.values());
-        Collator col = Collator.getInstance(new Locale("ru"));
+        Collator col = Collator.getInstance(Locale.getDefault());
         grid.sort((x, y) -> col.compare(x.label.toString(), y.label.toString()));
     }
 
