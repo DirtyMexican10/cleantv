@@ -157,7 +157,8 @@ public class MainActivity extends Activity {
 
         layoutGeometry();
         styleChrome();
-        wallpapers = new WallpaperRotator(this, findViewById(R.id.wallpaper), findViewById(R.id.wallpaper2), prefs);
+        wallpapers = new WallpaperRotator(this, findViewById(R.id.wallpaper), findViewById(R.id.wallpaper2),
+                findViewById(R.id.motion), prefs);
         showSkeletons();
         reloadApps();
 
@@ -412,6 +413,7 @@ public class MainActivity extends Activity {
             default:
                 ours = false;
         }
+        if (e.getAction() == KeyEvent.ACTION_DOWN) wallpapers.onUserActivity();
         if (!ours) return super.dispatchKeyEvent(e);
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
         switch (code) {

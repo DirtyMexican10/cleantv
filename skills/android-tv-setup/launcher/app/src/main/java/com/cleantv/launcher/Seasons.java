@@ -10,6 +10,8 @@ final class Seasons {
 
     static final String SUMMER = "summer", AUTUMN = "autumn", WINTER = "winter", SPRING = "spring",
             CHRISTMAS = "christmas", HALLOWEEN = "halloween", EASTER = "easter";
+    /** Themes that are not tied to a date; they mix in outside the holidays. */
+    static final String SPACE = "space", FANTASY = "fantasy";
 
     /** Time zones south of the equator that are not covered by the prefixes below. */
     private static final Set<String> SOUTH_ZONES = new HashSet<>(Arrays.asList(

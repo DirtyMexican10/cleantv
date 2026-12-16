@@ -120,20 +120,29 @@ The black frames before the first one are the process start; skeletons cannot co
 
 ## 6. Wallpaper and changes later
 
-- Background: seasonal by default. With no photos the launcher draws its own dark seasonal art (summer dusk,
-  autumn leaves, winter snow, spring blossom) and holiday art that takes over on its dates (Christmas lights 1-26 Dec,
-  Halloween moon and pumpkins 25-31 Oct, Easter eggs Palm Sunday to Easter Monday, Easter worked out per year;
-  each can be switched off in config.xml). It draws a new variation at every change:
+- Background: seasonal by default. With no photos the launcher draws its own dark scenes (`SeasonArt`), three per
+  season (summer: sunset sea, night beach, outback dusk; autumn: falling leaves, misty forest, harvest moon; winter:
+  snowy mountains, aurora, cabin; spring: blossom, tulip field, lily pond) and three per holiday, which take over on
+  their dates (Christmas 1-26 Dec: lights, tree, village; Halloween 25-31 Oct: moon and pumpkins, haunted house, spooky
+  forest; Easter, Palm Sunday to Easter Monday, worked out per year: eggs, bunny, basket; each switchable in config.xml).
+  Outside the holidays two extra themes mix in (`wallpaper_extra_themes`, `wallpaper_extra_percent`, default 33%):
+  space (twin suns, ringed planet, fleet, crossed beams) and fantasy (castle, wanderer and wolf, swamp, burning forest).
+  All drawings are generic; no film or game characters, logos or designs. It draws a different scene from the last
+  one, with a new arrangement, at every change:
   every `wallpaper_interval_min` minutes while Home is on screen, and on each return to Home. The season follows the
   TV's time zone (`wallpaper_hemisphere` auto/north/south; southern: Dec-Feb is summer). Nothing runs while an app is open.
 - Own photos: push them into a folder per season under `/sdcard/Android/data/com.cleantv.launcher/files/wallpapers/`
-  (`christmas/`, `halloween/`, `easter/`, `summer/`, `autumn/`, `winter/`, `spring/`), or straight into
-  `wallpapers/` for all year. Photos for
+  (`christmas/`, `halloween/`, `easter/`, `summer/`, `autumn/`, `winter/`, `spring/`, and `space/`, `fantasy/`
+  for the extra themes), or straight into `wallpapers/` for all year. Photos for
   today beat the drawn art; new files are picked up at the next change, no restart. JPG/PNG/WebP, any size (scaled
   to the screen, EXIF rotation honoured). Example:
   `adb push C:\photos\beach\. /sdcard/Android/data/com.cleantv.launcher/files/wallpapers/summer/`
   Photos are darkened by `wallpaper_dim`; the drawn art is dark already. A single `files/wallpaper.jpg` still works.
   All switches are in the background block of config.xml (`wallpaper_builtin` false = black when there are no photos).
+- Motion: most drawn scenes have a light moving layer (`Motion`, `MotionView`): snow, leaves, petals, fireflies, bats,
+  twinkling stars or rising embers. Kept within "keep it light": at most ~110 small shapes, ~30 fps, nothing allocated
+  per frame, only while Home is on screen, and still after `wallpaper_motion_minutes` (default 10) without a key press;
+  any key wakes it. Photos never move. `wallpaper_motion` false turns it off.
 - Updating an installed launcher from a newer skill: `build-install.sh` copies the source into `tvs/<model>/launcher`
   only once, so copy the new `app/src/main/java/**` and `res/layout/**` over that copy, add any new keys from the
   skill's `res/values/config.xml` to the TV's own config.xml (keep its dock and other values), then run it again.

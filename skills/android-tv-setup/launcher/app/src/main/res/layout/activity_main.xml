@@ -27,6 +27,12 @@
             android:layout_height="match_parent"
             android:scaleType="centerCrop"
             android:visibility="gone" />
+
+        <!-- Snow, leaves, petals, fireflies, bats or twinkling stars over drawn scenes. -->
+        <com.cleantv.launcher.MotionView
+            android:id="@+id/motion"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
     </FrameLayout>
 
     <ScrollView

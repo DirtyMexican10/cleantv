@@ -51,6 +51,18 @@
     <bool name="wallpaper_christmas">true</bool>
     <bool name="wallpaper_halloween">true</bool>
     <bool name="wallpaper_easter">true</bool>
+    <!-- Extra themes that mix in outside the holidays, and how often (percent of changes).
+         Drawn scenes for space and fantasy are built in; photos in wallpapers/<theme>/ replace them,
+         e.g. your own sci-fi or fantasy wallpapers. Empty list = seasons only. -->
+    <string-array name="wallpaper_extra_themes">
+        <item>space</item>
+        <item>fantasy</item>
+    </string-array>
+    <integer name="wallpaper_extra_percent">33</integer>
+    <!-- Gentle motion over the drawn scenes (snow, leaves, petals, fireflies, bats, stars). Runs only while
+         Home is on screen and goes still after wallpaper_motion_minutes without a key press (0 = never). -->
+    <bool name="wallpaper_motion">true</bool>
+    <integer name="wallpaper_motion_minutes">10</integer>
     <!-- Draw seasonal art when there are no photos for today. false = black, as before. -->
     <bool name="wallpaper_builtin">true</bool>
     <!-- Minutes between changes while Home is on screen; 0 = no timer. -->

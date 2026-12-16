@@ -49,6 +49,7 @@ final class WallpaperRotator {
     private static final String ART = "art:";
 
     private final ImageView[] layers;
+    private final MotionView motion;
     private final SharedPreferences prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -56,7 +57,10 @@ final class WallpaperRotator {
 
     private final File folder, single;
     private final long intervalMs;
-    private final boolean changeOnHome, shuffle, seasonal, christmas, halloween, easter, builtin;
+    private final boolean changeOnHome, shuffle, seasonal, christmas, halloween, easter, builtin, moving;
+    private final String[] extras;
+    private final int extraShare;
+    private final long motionSleepMs;
     private final String hemisphere;
     private final int dim, targetW, targetH;
 
@@ -78,8 +82,16 @@ final class WallpaperRotator {
         }
     };
 
-    WallpaperRotator(Context ctx, ImageView a, ImageView b, SharedPreferences prefs) {
+    private final Runnable sleep = new Runnable() {
+        @Override
+        public void run() {
+            motion.stop();
+        }
+    };
+
+    WallpaperRotator(Context ctx, ImageView a, ImageView b, MotionView motion, SharedPreferences prefs) {
         this.layers = new ImageView[]{a, b};
+        this.motion = motion;
         this.prefs = prefs;
         Resources r = ctx.getResources();
         File files = ctx.getExternalFilesDir(null);
@@ -95,6 +107,10 @@ final class WallpaperRotator {
         easter = r.getBoolean(R.bool.wallpaper_easter);
         builtin = r.getBoolean(R.bool.wallpaper_builtin);
         hemisphere = r.getString(R.string.wallpaper_hemisphere);
+        extras = r.getStringArray(R.array.wallpaper_extra_themes);
+        extraShare = r.getInteger(R.integer.wallpaper_extra_percent);
+        moving = r.getBoolean(R.bool.wallpaper_motion);
+        motionSleepMs = r.getInteger(R.integer.wallpaper_motion_minutes) * 60_000L;
         dim = r.getInteger(R.integer.wallpaper_dim);
         targetW = r.getDisplayMetrics().widthPixels;
         targetH = r.getDisplayMetrics().heightPixels;
@@ -105,6 +121,7 @@ final class WallpaperRotator {
     /** Home is on screen. The first call brings back the last picture; later ones move on if configured. */
     void onResume() {
         running = true;
+        wake();
         if (!everShown) show(true, false);
         else if (changeOnHome) show(false, true);
         schedule();
@@ -114,6 +131,19 @@ final class WallpaperRotator {
     void onPause() {
         running = false;
         main.removeCallbacks(tick);
+        main.removeCallbacks(sleep);
+        motion.stop();
+    }
+
+    /** A key was pressed on Home: let the motion run again, and restart its sleep timer. */
+    void onUserActivity() {
+        if (running) wake();
+    }
+
+    private void wake() {
+        motion.start();
+        main.removeCallbacks(sleep);
+        if (motionSleepMs > 0) main.postDelayed(sleep, motionSleepMs);
     }
 
     void destroy() {
@@ -152,7 +182,7 @@ final class WallpaperRotator {
     // ---- choosing (io thread) ----
 
     /**
-     * An id for the next picture: a file path, or "art:<key>:<seed>" for built-in art, or null for none.
+     * An id for the next picture: a file path, "art:<theme>:<variant>:<seed>" for built-in art, or null for none.
      * preferred is returned again when it is still valid for today, so a restart shows the same picture.
      */
     private String pick(String preferred, String last) {
@@ -164,25 +194,53 @@ final class WallpaperRotator {
             key = seasonal ? Seasons.key(now, hemisphere, zone, christmas, halloween, easter) : season;
         }
         if (seasonal) {
+            // Outside the holidays, the extra themes (space, fantasy) mix in now and then.
+            boolean ordinary = key.equals(season) && extras.length > 0;
+            if (ordinary && preferred != null && isExtra(preferred)) return preferred;
+            if (ordinary && random.nextInt(100) < extraShare) {
+                String theme = extras[random.nextInt(extras.length)];
+                if (!scan(sub(theme)).isEmpty()) return fromFolder(sub(theme), null, last);
+                if (builtin && SeasonArt.knows(theme)) return art(theme, null, last);
+            }
             File today = sub(key);
             if (!scan(today).isEmpty()) return fromFolder(today, preferred, last);
-            if (builtin) return art(key, preferred);
+            if (builtin) return art(key, preferred, last);
             if (!key.equals(season) && !scan(sub(season)).isEmpty()) return fromFolder(sub(season), preferred, last);
         }
         if (!scan(folder).isEmpty()) return fromFolder(folder, preferred, last);
         if (single != null && single.isFile()) return single.getPath();
-        if (builtin) return art(key, preferred);
+        if (builtin) return art(key, preferred, last);
         return null;
+    }
+
+    /** True when an id is a picture of one of the extra themes (drawn, or from its photo folder). */
+    private boolean isExtra(String id) {
+        for (String t : extras) {
+            if (id.startsWith(ART + t + ":")) return true;
+            File dir = sub(t);
+            if (dir != null && dir.equals(new File(id).getParentFile()) && new File(id).isFile()) return true;
+        }
+        return false;
     }
 
     private File sub(String name) {
         return folder == null ? null : new File(folder, name);
     }
 
-    private String art(String key, String preferred) {
-        String prefix = ART + key + ":";
-        if (preferred != null && preferred.startsWith(prefix)) return preferred;
-        return prefix + random.nextLong();
+    /** A drawn picture of theme: a different scene from the last one where possible, a fresh seed every time. */
+    private String art(String theme, String preferred, String last) {
+        String prefix = ART + theme + ":";
+        if (preferred != null && preferred.startsWith(prefix) && preferred.split(":").length == 4) return preferred;
+        int count = SeasonArt.variants(theme);
+        int variant = random.nextInt(count);
+        if (last != null && last.startsWith(prefix)) {
+            String[] parts = last.split(":");
+            if (parts.length == 4) {
+                int prev = Integer.parseInt(parts[2]);
+                variant = (prev + 1 + random.nextInt(count - 1)) % count;
+            }
+        }
+        return prefix + variant + ":" + random.nextLong();
     }
 
     private String fromFolder(File dir, String preferred, String last) {
@@ -234,7 +292,7 @@ final class WallpaperRotator {
         try {
             if (id.startsWith(ART)) {
                 String[] parts = id.split(":");
-                return SeasonArt.render(parts[1], targetW, targetH, Long.parseLong(parts[2]));
+                return SeasonArt.render(parts[1], Integer.parseInt(parts[2]), targetW, targetH, Long.parseLong(parts[3]));
             }
             return decode(new File(id));
         } catch (OutOfMemoryError | RuntimeException e) {
@@ -293,6 +351,13 @@ final class WallpaperRotator {
         // Above the old layer. Both live in their own container, so this never moves them over the page.
         next.bringToFront();
         next.setVisibility(View.VISIBLE);
+        motion.bringToFront();
+        // Drawn scenes may move; photos stay still.
+        String[] parts = photo ? null : current.split(":");
+        String kind = moving && parts != null && parts.length == 4
+                ? SeasonArt.motion(parts[1], Integer.parseInt(parts[2])) : Motion.NONE;
+        motion.setMotion(kind, parts == null ? Motion.NONE : parts[1], parts == null ? 0 : Long.parseLong(parts[3]));
+        if (running) wake();
         front = 1 - front;
         if (!fade || old.getVisibility() != View.VISIBLE) {
             next.setAlpha(1f);

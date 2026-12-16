@@ -84,7 +84,8 @@ not part of this version. Record which buttons stopped working (`getevent -lt` +
   `dumpsys activity activities | grep topResumedActivity` instead.
 - The privacy phase is not optional. If the owner declines a step, record it in the TV's README as declined.
   Menu toggles are not proof: verify with `privacy.py scan` and `pm list packages -d`.
-- Keep it light: TVs have 1-3 GB of RAM. The launcher has no blur, no video, no network polling.
+- Keep it light: TVs have 1-3 GB of RAM. The launcher has no blur, no video, no network polling. Background motion
+  is a few dozen drawn shapes, only while Home is visible, asleep after idle minutes (launcher.md section 6).
 - Finish by closing network ADB: port 5555 is plaintext and gives a shell to authorised keys on the LAN.
 
 ## Reporting
