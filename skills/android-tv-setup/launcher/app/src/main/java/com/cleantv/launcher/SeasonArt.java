@@ -33,6 +33,8 @@ final class SeasonArt {
             case Seasons.AUTUMN: autumn(c, w, h, r); break;
             case Seasons.WINTER: winter(c, w, h, r); break;
             case Seasons.SPRING: spring(c, w, h, r); break;
+            case Seasons.HALLOWEEN: halloween(c, w, h, r); break;
+            case Seasons.EASTER: easter(c, w, h, r); break;
             default: christmas(c, w, h, r);
         }
         // Keep the top-left, where the greeting and clock sit, the darkest part of the picture.
@@ -166,6 +168,110 @@ final class SeasonArt {
         stars(c, w, h, r, 90, 0xFFFFFFFF, 40, 150, h * 0.0015f, h * 0.004f);
     }
 
+    /** A big orange moon, bats, a bare tree and glowing pumpkins on a hill. */
+    private static void halloween(Canvas c, int w, int h, Random r) {
+        sky(c, w, h, 0xFF07040F, 0xFF1A0B26, 0xFF2B1030);
+        float moonX = w * between(r, 0.55f, 0.78f), moonY = h * between(r, 0.3f, 0.38f), moonR = h * 0.11f;
+        glow(c, moonX, moonY, h * 0.5f, 0xFFFF8C2B, 90);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new RadialGradient(moonX - moonR * 0.3f, moonY - moonR * 0.3f, moonR * 1.4f,
+                0xFFFFE0A3, 0xFFF29A3C, Shader.TileMode.CLAMP));
+        c.drawCircle(moonX, moonY, moonR, p);
+        p.setShader(null);
+        // Wisps of cloud across the moon.
+        for (int i = 0; i < 3; i++) {
+            p.setColor(withAlpha(0xFF1A0B26, 110));
+            float cy = moonY + moonR * between(r, -0.6f, 0.6f), half = moonR * between(r, 1.2f, 2.2f);
+            c.drawOval(moonX - half, cy - moonR * 0.08f, moonX + half * 1.3f, cy + moonR * 0.08f, p);
+        }
+        // Rolling hill.
+        float hill = h * 0.6f;
+        float[] left = {0, hill + h * 0.04f, w * 0.35f, hill - h * 0.06f, w * 0.7f, hill};
+        float[] right = {w * 0.7f, hill, w * 0.88f, hill + h * 0.03f, w, hill - h * 0.01f};
+        Path ground = new Path();
+        ground.moveTo(0, h);
+        ground.lineTo(left[0], left[1]);
+        ground.quadTo(left[2], left[3], left[4], left[5]);
+        ground.quadTo(right[2], right[3], right[4], right[5]);
+        ground.lineTo(w, h);
+        ground.close();
+        p.setColor(0xFF0A0510);
+        c.drawPath(ground, p);
+        // A bare tree on the hill, left of the moon.
+        float treeX = w * between(r, 0.32f, 0.44f);
+        bareTree(c, treeX, curveY(left, treeX) + h * 0.01f, h * 0.3f, r, 0xFF0A0510);
+        // Pumpkins glowing on the hill crest.
+        int pumpkins = 2 + r.nextInt(2);
+        for (int i = 0; i < pumpkins; i++) {
+            float x = w * (0.55f + i * between(r, 0.08f, 0.11f));
+            float y = (x <= w * 0.7f ? curveY(left, x) : curveY(right, x)) + h * 0.006f;
+            pumpkin(c, x, y, h * between(r, 0.035f, 0.05f), p);
+        }
+        // Bats.
+        int bats = 5 + r.nextInt(5);
+        for (int i = 0; i < bats; i++) {
+            float x = moonX + (r.nextFloat() - 0.5f) * w * 0.5f, y = moonY + (r.nextFloat() - 0.6f) * h * 0.35f;
+            if (y < h * 0.2f && x > w * 0.45f) y += h * 0.15f;  // keep the top-right buttons clear
+            bat(c, x, y, h * between(r, 0.015f, 0.032f), r.nextFloat() * 30 - 15, p);
+        }
+        stars(c, w, h * 0.5f, r, 50, 0xFFFFFFFF, 30, 120, h * 0.0015f, h * 0.003f);
+    }
+
+    /** Pastel eggs in a nest of grass at dawn, with small spring flowers. */
+    private static void easter(Canvas c, int w, int h, Random r) {
+        sky(c, w, h, 0xFF0A0F1F, 0xFF1D2142, 0xFF3A2E52);
+        glow(c, w * between(r, 0.6f, 0.8f), h * 0.58f, h * 0.6f, 0xFFFFC9A8, 90);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        // Grass mound.
+        float top = h * 0.58f;
+        float[] edge = {0, top + h * 0.06f, w * 0.6f, top - h * 0.07f, w, top + h * 0.02f};
+        Path mound = new Path();
+        mound.moveTo(0, h);
+        mound.lineTo(edge[0], edge[1]);
+        mound.quadTo(edge[2], edge[3], edge[4], edge[5]);
+        mound.lineTo(w, h);
+        mound.close();
+        p.setShader(new LinearGradient(0, top - h * 0.05f, 0, h, 0xFF1F3B2A, 0xFF08140D, Shader.TileMode.CLAMP));
+        c.drawPath(mound, p);
+        p.setShader(null);
+        // Eggs on the mound, nestled in front of blades of grass.
+        int[] pastel = {0xFFF7B5C8, 0xFFB5D8F7, 0xFFF9E7A0, 0xFFC9B5F7, 0xFFB5F0C9, 0xFFFFD1A8};
+        int eggs = 4 + r.nextInt(2);
+        float startX = w * between(r, 0.5f, 0.58f);
+        for (int i = 0; i < eggs; i++) {
+            float x = startX + i * w * between(r, 0.07f, 0.09f);
+            float y = curveY(edge, x) + h * between(r, 0.012f, 0.025f);
+            egg(c, x, y, h * between(r, 0.048f, 0.066f), pastel[(i + r.nextInt(2)) % pastel.length], r, p);
+        }
+        Paint blade = new Paint(Paint.ANTI_ALIAS_FLAG);
+        blade.setStyle(Paint.Style.STROKE);
+        blade.setStrokeCap(Paint.Cap.ROUND);
+        for (int i = 0; i < 160; i++) {
+            float x = r.nextFloat() * w, y = curveY(edge, x) + h * between(r, 0.005f, 0.03f);
+            blade.setStrokeWidth(h * between(r, 0.002f, 0.004f));
+            blade.setColor(withAlpha(pick(r, 0xFF3F7A4E, 0xFF5A9A60, 0xFF2E5E3B), (int) between(r, 120, 220)));
+            float len = h * between(r, 0.02f, 0.05f), lean = (r.nextFloat() - 0.5f) * len * 0.6f;
+            c.drawLine(x, y, x + lean, y - len, blade);
+        }
+        // Small flowers dotted on the grass.
+        for (int i = 0; i < 18; i++) {
+            float x = r.nextFloat() * w, y = curveY(edge, x) + h * between(r, 0.015f, 0.08f);
+            blossom(c, x, y, h * between(r, 0.008f, 0.014f), r, p);
+        }
+        stars(c, w, h * 0.45f, r, 40, 0xFFFFFFFF, 20, 90, h * 0.0015f, h * 0.003f);
+    }
+
+    /** y of a quadratic curve {x0, y0, cx, cy, x1, y1} at x (x must rise along the curve). */
+    private static float curveY(float[] q, float x) {
+        float lo = 0, hi = 1;
+        for (int i = 0; i < 24; i++) {
+            float t = (lo + hi) / 2;
+            if (quad(q[0], q[2], q[4], t) < x) lo = t;
+            else hi = t;
+        }
+        return quad(q[1], q[3], q[5], (lo + hi) / 2);
+    }
+
     // ---- shapes ----
 
     private static void sky(Canvas c, int w, float h, int top, int middle, int bottom) {
@@ -219,6 +325,113 @@ final class SeasonArt {
         path.quadTo(x, y + size * 0.75f, x - size, y);
         path.close();
         c.drawPath(path, p);
+        c.restore();
+    }
+
+    private static void bareTree(Canvas c, float x, float y, float height, Random r, int color) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(color);
+        branch(c, x, y, -90, height * 0.4f, height * 0.06f, 0, r, p);
+    }
+
+    private static void branch(Canvas c, float x, float y, float angle, float len, float width, int depth,
+                               Random r, Paint p) {
+        double a = Math.toRadians(angle);
+        float x2 = x + (float) Math.cos(a) * len, y2 = y + (float) Math.sin(a) * len;
+        p.setStrokeWidth(Math.max(1f, width));
+        c.drawLine(x, y, x2, y2, p);
+        if (depth >= 5) return;
+        int kids = 2 + (depth > 1 && r.nextBoolean() ? 1 : 0);
+        for (int i = 0; i < kids; i++) {
+            branch(c, x2, y2, angle + between(r, -42, 42), len * between(r, 0.6f, 0.78f), width * 0.65f,
+                    depth + 1, r, p);
+        }
+    }
+
+    private static void pumpkin(Canvas c, float x, float y, float size, Paint p) {
+        glow(c, x, y - size * 0.6f, size * 3f, 0xFFFF8C2B, 110);
+        p.setShader(null);
+        // Ribs: overlapping ovals.
+        p.setColor(0xFFD96A1E);
+        c.drawOval(x - size * 1.1f, y - size * 1.3f, x - size * 0.1f, y, p);
+        c.drawOval(x + size * 0.1f, y - size * 1.3f, x + size * 1.1f, y, p);
+        p.setColor(0xFFEF8A2C);
+        c.drawOval(x - size * 0.6f, y - size * 1.35f, x + size * 0.6f, y, p);
+        // Stem.
+        p.setColor(0xFF3D5A2A);
+        c.drawRect(x - size * 0.08f, y - size * 1.6f, x + size * 0.1f, y - size * 1.25f, p);
+        // Glowing face.
+        p.setColor(0xFFFFE28A);
+        Path face = new Path();
+        face.moveTo(x - size * 0.5f, y - size * 0.75f);
+        face.lineTo(x - size * 0.25f, y - size * 1.0f);
+        face.lineTo(x - size * 0.15f, y - size * 0.72f);
+        face.close();
+        face.moveTo(x + size * 0.5f, y - size * 0.75f);
+        face.lineTo(x + size * 0.25f, y - size * 1.0f);
+        face.lineTo(x + size * 0.15f, y - size * 0.72f);
+        face.close();
+        face.moveTo(x - size * 0.55f, y - size * 0.45f);
+        face.quadTo(x, y - size * 0.05f, x + size * 0.55f, y - size * 0.45f);
+        face.quadTo(x, y - size * 0.3f, x - size * 0.55f, y - size * 0.45f);
+        face.close();
+        c.drawPath(face, p);
+    }
+
+    private static void bat(Canvas c, float x, float y, float size, float tilt, Paint p) {
+        c.save();
+        c.rotate(tilt, x, y);
+        p.setShader(null);
+        p.setColor(0xFF050208);
+        Path b = new Path();
+        b.moveTo(x, y);
+        b.quadTo(x - size * 0.5f, y - size * 0.6f, x - size * 1.6f, y - size * 0.3f);
+        b.quadTo(x - size * 1.2f, y, x - size * 1.3f, y + size * 0.15f);
+        b.quadTo(x - size * 0.9f, y - size * 0.05f, x - size * 0.7f, y + size * 0.25f);
+        b.quadTo(x - size * 0.4f, y + size * 0.05f, x, y + size * 0.3f);
+        b.quadTo(x + size * 0.4f, y + size * 0.05f, x + size * 0.7f, y + size * 0.25f);
+        b.quadTo(x + size * 0.9f, y - size * 0.05f, x + size * 1.3f, y + size * 0.15f);
+        b.quadTo(x + size * 1.2f, y, x + size * 1.6f, y - size * 0.3f);
+        b.quadTo(x + size * 0.5f, y - size * 0.6f, x, y);
+        b.close();
+        c.drawPath(b, p);
+        c.drawCircle(x, y + size * 0.05f, size * 0.22f, p);
+        c.restore();
+    }
+
+    private static void egg(Canvas c, float x, float y, float size, int color, Random r, Paint p) {
+        c.save();
+        c.rotate(between(r, -18, 18), x, y);
+        float l = x - size * 0.72f, t = y - size * 2f, rr = x + size * 0.72f, b = y;
+        p.setShader(new RadialGradient(x - size * 0.25f, y - size * 1.3f, size * 1.6f,
+                mix(color, 0xFFFFFFFF, 0.45f), mix(color, 0xFF000000, 0.25f), Shader.TileMode.CLAMP));
+        c.drawOval(l, t, rr, b, p);
+        p.setShader(null);
+        // A band of decoration: zigzag stripe or dots.
+        int deco = mix(color, 0xFF000000, 0.35f);
+        p.setColor(withAlpha(deco, 200));
+        float midY = y - size * between(r, 0.8f, 1.1f);
+        if (r.nextBoolean()) {
+            Path zig = new Path();
+            int teeth = 6;
+            zig.moveTo(l + size * 0.05f, midY);
+            for (int i = 1; i <= teeth; i++) {
+                float px = l + size * 0.05f + (rr - l - size * 0.1f) * i / teeth;
+                zig.lineTo(px, midY + (i % 2 == 0 ? 0 : -size * 0.18f));
+            }
+            for (int i = teeth; i >= 0; i--) {
+                float px = l + size * 0.05f + (rr - l - size * 0.1f) * i / teeth;
+                zig.lineTo(px, midY + size * 0.14f + (i % 2 == 0 ? 0 : -size * 0.18f));
+            }
+            zig.close();
+            c.drawPath(zig, p);
+        } else {
+            for (int i = 0; i < 4; i++) {
+                c.drawCircle(l + size * 0.3f + i * size * 0.3f, midY + (i % 2) * size * 0.25f, size * 0.09f, p);
+            }
+        }
         c.restore();
     }
 

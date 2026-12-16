@@ -121,11 +121,14 @@ The black frames before the first one are the process start; skeletons cannot co
 ## 6. Wallpaper and changes later
 
 - Background: seasonal by default. With no photos the launcher draws its own dark seasonal art (summer dusk,
-  autumn leaves, winter snow, spring blossom, Christmas lights 1-26 Dec) and draws a new variation at every change:
+  autumn leaves, winter snow, spring blossom) and holiday art that takes over on its dates (Christmas lights 1-26 Dec,
+  Halloween moon and pumpkins 25-31 Oct, Easter eggs Palm Sunday to Easter Monday, Easter worked out per year;
+  each can be switched off in config.xml). It draws a new variation at every change:
   every `wallpaper_interval_min` minutes while Home is on screen, and on each return to Home. The season follows the
   TV's time zone (`wallpaper_hemisphere` auto/north/south; southern: Dec-Feb is summer). Nothing runs while an app is open.
 - Own photos: push them into a folder per season under `/sdcard/Android/data/com.cleantv.launcher/files/wallpapers/`
-  (`christmas/`, `summer/`, `autumn/`, `winter/`, `spring/`), or straight into `wallpapers/` for all year. Photos for
+  (`christmas/`, `halloween/`, `easter/`, `summer/`, `autumn/`, `winter/`, `spring/`), or straight into
+  `wallpapers/` for all year. Photos for
   today beat the drawn art; new files are picked up at the next change, no restart. JPG/PNG/WebP, any size (scaled
   to the screen, EXIF rotation honoured). Example:
   `adb push C:\photos\beach\. /sdcard/Android/data/com.cleantv.launcher/files/wallpapers/summer/`

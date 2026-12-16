@@ -9,7 +9,7 @@ import java.util.Set;
 final class Seasons {
 
     static final String SUMMER = "summer", AUTUMN = "autumn", WINTER = "winter", SPRING = "spring",
-            CHRISTMAS = "christmas";
+            CHRISTMAS = "christmas", HALLOWEEN = "halloween", EASTER = "easter";
 
     /** Time zones south of the equator that are not covered by the prefixes below. */
     private static final Set<String> SOUTH_ZONES = new HashSet<>(Arrays.asList(
@@ -39,15 +39,50 @@ final class Seasons {
     }
 
     /**
-     * The background key for a date: "christmas" from 1 to 26 December when enabled, otherwise the
-     * meteorological season (whole months: Dec-Feb, Mar-May, Jun-Aug, Sep-Nov).
+     * The background key for a date. Holidays first, when enabled:
+     *   christmas  1 to 26 December
+     *   halloween  25 to 31 October
+     *   easter     Palm Sunday to Easter Monday (Western Easter, worked out for each year)
+     * otherwise the meteorological season (whole months: Dec-Feb, Mar-May, Jun-Aug, Sep-Nov).
      *
      * @param hemisphere "north", "south" or "auto" (decided from {@code zoneId})
      */
-    static String key(Calendar date, String hemisphere, String zoneId, boolean christmas) {
+    static String key(Calendar date, String hemisphere, String zoneId,
+                      boolean christmas, boolean halloween, boolean easter) {
         int month = date.get(Calendar.MONTH), day = date.get(Calendar.DAY_OF_MONTH);
         if (christmas && month == Calendar.DECEMBER && day <= 26) return CHRISTMAS;
+        if (halloween && month == Calendar.OCTOBER && day >= 25) return HALLOWEEN;
+        if (easter && isEasterWeek(date)) return EASTER;
         return season(date, hemisphere, zoneId);
+    }
+
+    /** Palm Sunday (Easter - 7 days) to Easter Monday (Easter + 1 day), inclusive. */
+    static boolean isEasterWeek(Calendar date) {
+        int year = date.get(Calendar.YEAR);
+        Calendar easter = (Calendar) date.clone();
+        easter.clear();
+        easter.set(year, easterMonth(year), easterDay(year));
+        int dayOfYear = date.get(Calendar.DAY_OF_YEAR), e = easter.get(Calendar.DAY_OF_YEAR);
+        return dayOfYear >= e - 7 && dayOfYear <= e + 1;
+    }
+
+    /** Western (Gregorian) Easter Sunday: the anonymous Gregorian algorithm. Month is Calendar-style (0-based). */
+    static int easterMonth(int year) {
+        return easter(year) / 32 - 1;
+    }
+
+    static int easterDay(int year) {
+        return easter(year) % 32;
+    }
+
+    /** month * 32 + day, month 3 or 4 (March/April). */
+    private static int easter(int y) {
+        int a = y % 19, b = y / 100, c = y % 100, d = b / 4, e = b % 4;
+        int f = (b + 8) / 25, g = (b - f + 1) / 3, h = (19 * a + b - d - g + 15) % 30;
+        int i = c / 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+        int m = (a + 11 * h + 22 * l) / 451;
+        int month = (h + l - 7 * m + 114) / 31, day = (h + l - 7 * m + 114) % 31 + 1;
+        return month * 32 + day;
     }
 
     static String season(Calendar date, String hemisphere, String zoneId) {

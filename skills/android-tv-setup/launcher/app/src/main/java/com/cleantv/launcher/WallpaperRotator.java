@@ -32,9 +32,9 @@ import java.util.concurrent.Executors;
  *
  * Where each picture comes from, first match wins (all under the launcher's own folder, so no storage
  * permission is needed: /sdcard/Android/data/com.cleantv.launcher/files/):
- *   1. wallpapers/<key>/      your photos for today: christmas, summer, autumn, winter or spring
+ *   1. wallpapers/<key>/      your photos for today: christmas, halloween, easter, summer, autumn, winter or spring
  *   2. built-in art for <key> drawn by {@link SeasonArt}, when wallpaper_builtin is on
- *   3. wallpapers/<season>/   the season's photos also cover Christmas when built-in art is off
+ *   3. wallpapers/<season>/   the season's photos also cover a holiday when built-in art is off
  *   4. wallpapers/            photos for any time of year
  *   5. wallpaper.jpg          the original single picture
  * With wallpaper_seasonal off, steps 1-3 are skipped.
@@ -56,7 +56,7 @@ final class WallpaperRotator {
 
     private final File folder, single;
     private final long intervalMs;
-    private final boolean changeOnHome, shuffle, seasonal, christmas, builtin;
+    private final boolean changeOnHome, shuffle, seasonal, christmas, halloween, easter, builtin;
     private final String hemisphere;
     private final int dim, targetW, targetH;
 
@@ -91,6 +91,8 @@ final class WallpaperRotator {
         shuffle = r.getBoolean(R.bool.wallpaper_shuffle);
         seasonal = r.getBoolean(R.bool.wallpaper_seasonal);
         christmas = r.getBoolean(R.bool.wallpaper_christmas);
+        halloween = r.getBoolean(R.bool.wallpaper_halloween);
+        easter = r.getBoolean(R.bool.wallpaper_easter);
         builtin = r.getBoolean(R.bool.wallpaper_builtin);
         hemisphere = r.getString(R.string.wallpaper_hemisphere);
         dim = r.getInteger(R.integer.wallpaper_dim);
@@ -159,7 +161,7 @@ final class WallpaperRotator {
             Calendar now = Calendar.getInstance();
             String zone = TimeZone.getDefault().getID();
             season = Seasons.season(now, hemisphere, zone);
-            key = seasonal ? Seasons.key(now, hemisphere, zone, christmas) : season;
+            key = seasonal ? Seasons.key(now, hemisphere, zone, christmas, halloween, easter) : season;
         }
         if (seasonal) {
             File today = sub(key);
