@@ -51,6 +51,10 @@
     <bool name="wallpaper_christmas">true</bool>
     <bool name="wallpaper_halloween">true</bool>
     <bool name="wallpaper_easter">true</bool>
+    <!-- What ordinary (non-holiday) days show: "season" for the seasonal scenes, or "cinema" for the movie
+         scenes all year (movie palace, drive-in, premiere night, rainy street, projection booth). Holidays
+         still take over and the extra themes still mix in. Photos in wallpapers/cinema/ replace the drawings. -->
+    <string name="wallpaper_everyday">season</string>
     <!-- Extra themes that mix in outside the holidays, and how often (percent of changes).
          Drawn scenes for space and fantasy are built in; photos in wallpapers/<theme>/ replace them,
          e.g. your own sci-fi or fantasy wallpapers. Empty list = seasons only. -->

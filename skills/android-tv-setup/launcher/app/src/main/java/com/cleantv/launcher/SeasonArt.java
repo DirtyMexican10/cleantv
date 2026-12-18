@@ -12,7 +12,7 @@ import android.graphics.Shader;
 import java.util.Random;
 
 /**
- * Built-in seasonal backgrounds, drawn in code: no image files, no network.
+ * Built-in backgrounds (seasons, holidays, space, fantasy; cinema in {@link CinemaArt}), drawn in code: no image files, no network.
  *
  * Every picture is dark on purpose, so the white clock and the tiles stay readable, and each seed
  * gives a different arrangement, so rotation has something to rotate through. Drawn at half the
@@ -23,9 +23,15 @@ final class SeasonArt {
     private SeasonArt() {
     }
 
-    /** Scenes per theme: 3 for seasons and holidays, 4 for space and fantasy. */
+    /** Scenes per theme: 3 for seasons and holidays, 4 for space and fantasy, 5 for cinema. */
     static int variants(String key) {
+        if (Seasons.CINEMA.equals(key)) return CinemaArt.VARIANTS;
         return Seasons.SPACE.equals(key) || Seasons.FANTASY.equals(key) ? 4 : 3;
+    }
+
+    /** Where a scene's moving parts sit (see {@link CinemaArt#stage}), or null when it needs none. */
+    static float[] stage(String key, int variant, long seed) {
+        return Seasons.CINEMA.equals(key) ? CinemaArt.stage(variant, seed) : null;
     }
 
     /** True for every theme render() can draw. */
@@ -33,7 +39,7 @@ final class SeasonArt {
         switch (key) {
             case Seasons.SUMMER: case Seasons.AUTUMN: case Seasons.WINTER: case Seasons.SPRING:
             case Seasons.CHRISTMAS: case Seasons.HALLOWEEN: case Seasons.EASTER:
-            case Seasons.SPACE: case Seasons.FANTASY:
+            case Seasons.SPACE: case Seasons.FANTASY: case Seasons.CINEMA:
                 return true;
             default:
                 return false;
@@ -54,6 +60,7 @@ final class SeasonArt {
             case Seasons.HALLOWEEN: if (v == 0) halloween(c, w, h, r); else if (v == 1) hauntedHouse(c, w, h, r); else spookyForest(c, w, h, r); break;
             case Seasons.EASTER: if (v == 0) easter(c, w, h, r); else if (v == 1) bunnyHill(c, w, h, r); else basket(c, w, h, r); break;
             case Seasons.SPACE: if (v == 0) twinSuns(c, w, h, r); else if (v == 1) nebula(c, w, h, r); else if (v == 2) fleet(c, w, h, r); else crossedBeams(c, w, h, r); break;
+            case Seasons.CINEMA: CinemaArt.render(c, w, h, v, seed, r); break;
             case Seasons.FANTASY: if (v == 0) castle(c, w, h, r); else if (v == 1) hunter(c, w, h, r); else if (v == 2) swamp(c, w, h, r); else emberForest(c, w, h, r); break;
             default: if (v == 0) christmas(c, w, h, r); else if (v == 1) christmasTree(c, w, h, r); else village(c, w, h, r);
         }
@@ -76,6 +83,7 @@ final class SeasonArt {
             case Seasons.HALLOWEEN: return v == 2 ? Motion.FIREFLIES : Motion.BATS;
             case Seasons.EASTER: return v == 1 ? Motion.NONE : Motion.PETALS;
             case Seasons.SPACE: return v == 0 ? Motion.NONE : Motion.TWINKLE;
+            case Seasons.CINEMA: return CinemaArt.motion(v);
             case Seasons.FANTASY: return v == 0 ? Motion.TWINKLE : v == 1 ? Motion.NONE : v == 2 ? Motion.FIREFLIES : Motion.EMBERS;
             default: return v == 0 ? Motion.TWINKLE : Motion.SNOW;
         }
@@ -1272,14 +1280,14 @@ final class SeasonArt {
 
     // ---- shapes ----
 
-    private static void sky(Canvas c, int w, float h, int top, int middle, int bottom) {
+    static void sky(Canvas c, int w, float h, int top, int middle, int bottom) {
         Paint p = new Paint();
         p.setShader(new LinearGradient(0, 0, 0, h, new int[]{top, middle, bottom},
                 new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
     }
 
-    private static void glow(Canvas c, float x, float y, float radius, int color, int alpha) {
+    static void glow(Canvas c, float x, float y, float radius, int color, int alpha) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setShader(new RadialGradient(x, y, Math.max(1f, radius),
                 new int[]{withAlpha(color, alpha), withAlpha(color, alpha / 3), Color.TRANSPARENT},
@@ -1287,7 +1295,7 @@ final class SeasonArt {
         c.drawCircle(x, y, radius, p);
     }
 
-    private static void stars(Canvas c, int w, float h, Random r, int n, int color,
+    static void stars(Canvas c, int w, float h, Random r, int n, int color,
                               int minA, int maxA, float minR, float maxR) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         for (int i = 0; i < n; i++) {
@@ -1448,11 +1456,11 @@ final class SeasonArt {
 
     // ---- helpers ----
 
-    private static float between(Random r, float lo, float hi) {
+    static float between(Random r, float lo, float hi) {
         return lo + r.nextFloat() * (hi - lo);
     }
 
-    private static int pick(Random r, int... colors) {
+    static int pick(Random r, int... colors) {
         return colors[r.nextInt(colors.length)];
     }
 
@@ -1461,11 +1469,11 @@ final class SeasonArt {
         return u * u * a + 2 * u * t * b + t * t * c;
     }
 
-    private static int withAlpha(int color, int alpha) {
+    static int withAlpha(int color, int alpha) {
         return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
     }
 
-    private static int mix(int a, int b, float t) {
+    static int mix(int a, int b, float t) {
         return Color.rgb((int) (Color.red(a) + (Color.red(b) - Color.red(a)) * t),
                 (int) (Color.green(a) + (Color.green(b) - Color.green(a)) * t),
                 (int) (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));

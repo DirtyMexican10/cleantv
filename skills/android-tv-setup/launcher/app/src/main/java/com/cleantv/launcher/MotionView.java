@@ -17,6 +17,7 @@ public final class MotionView extends View {
     private Motion motion;
     private String kind = Motion.NONE, theme = "";
     private long seed, lastFrame;
+    private int variant;
     private boolean started;
 
     public MotionView(Context c) {
@@ -27,11 +28,13 @@ public final class MotionView extends View {
         super(c, a);
     }
 
-    /** Switch to another kind of motion (Motion.NONE for none). The same kind and seed keeps the particles. */
-    void setMotion(String kind, String theme, long seed) {
-        if (kind.equals(this.kind) && theme.equals(this.theme) && seed == this.seed && motion != null) return;
+    /** Switch to another kind of motion (Motion.NONE for none). The same scene and seed keeps the particles. */
+    void setMotion(String kind, String theme, int variant, long seed) {
+        if (kind.equals(this.kind) && theme.equals(this.theme) && variant == this.variant && seed == this.seed
+                && motion != null) return;
         this.kind = kind;
         this.theme = theme;
+        this.variant = variant;
         this.seed = seed;
         motion = null;
         if (!Motion.NONE.equals(kind)) {
@@ -60,7 +63,8 @@ public final class MotionView extends View {
     @Override
     protected void onDraw(Canvas c) {
         if (Motion.NONE.equals(kind) || getWidth() == 0) return;
-        if (motion == null) motion = new Motion(kind, getWidth(), getHeight(), seed, Motion.palette(theme, kind));
+        if (motion == null) motion = new Motion(kind, getWidth(), getHeight(), seed, Motion.palette(theme, kind),
+                SeasonArt.stage(theme, variant, seed));
         long now = SystemClock.uptimeMillis();
         if (started) {
             if (lastFrame != 0) motion.step((now - lastFrame) / 1000f);

@@ -32,7 +32,8 @@ import java.util.concurrent.Executors;
  *
  * Where each picture comes from, first match wins (all under the launcher's own folder, so no storage
  * permission is needed: /sdcard/Android/data/com.cleantv.launcher/files/):
- *   1. wallpapers/<key>/      your photos for today: christmas, halloween, easter, summer, autumn, winter or spring
+ *   1. wallpapers/<key>/      your photos for today: christmas, halloween, easter, summer, autumn, winter or spring,
+ *                             or the everyday theme (wallpaper_everyday, e.g. cinema) in place of the season
  *   2. built-in art for <key> drawn by {@link SeasonArt}, when wallpaper_builtin is on
  *   3. wallpapers/<season>/   the season's photos also cover a holiday when built-in art is off
  *   4. wallpapers/            photos for any time of year
@@ -61,7 +62,7 @@ final class WallpaperRotator {
     private final String[] extras;
     private final int extraShare;
     private final long motionSleepMs;
-    private final String hemisphere;
+    private final String hemisphere, everyday;
     private final int dim, targetW, targetH;
 
     // Touched only on the io thread.
@@ -107,6 +108,7 @@ final class WallpaperRotator {
         easter = r.getBoolean(R.bool.wallpaper_easter);
         builtin = r.getBoolean(R.bool.wallpaper_builtin);
         hemisphere = r.getString(R.string.wallpaper_hemisphere);
+        everyday = r.getString(R.string.wallpaper_everyday).trim().toLowerCase(Locale.ROOT);
         extras = r.getStringArray(R.array.wallpaper_extra_themes);
         extraShare = r.getInteger(R.integer.wallpaper_extra_percent);
         moving = r.getBoolean(R.bool.wallpaper_motion);
@@ -194,8 +196,14 @@ final class WallpaperRotator {
             key = seasonal ? Seasons.key(now, hemisphere, zone, christmas, halloween, easter) : season;
         }
         if (seasonal) {
+            boolean holiday = !key.equals(season);
+            // On ordinary days an everyday theme (cinema) can stand in for the season, if it has pictures.
+            if (!holiday && !everyday.isEmpty() && !everyday.equals("season")
+                    && (!scan(sub(everyday)).isEmpty() || (builtin && SeasonArt.knows(everyday)))) {
+                key = everyday;
+            }
             // Outside the holidays, the extra themes (space, fantasy) mix in now and then.
-            boolean ordinary = key.equals(season) && extras.length > 0;
+            boolean ordinary = !holiday && extras.length > 0;
             if (ordinary && preferred != null && isExtra(preferred)) return preferred;
             if (ordinary && random.nextInt(100) < extraShare) {
                 String theme = extras[random.nextInt(extras.length)];
@@ -205,7 +213,7 @@ final class WallpaperRotator {
             File today = sub(key);
             if (!scan(today).isEmpty()) return fromFolder(today, preferred, last);
             if (builtin) return art(key, preferred, last);
-            if (!key.equals(season) && !scan(sub(season)).isEmpty()) return fromFolder(sub(season), preferred, last);
+            if (holiday && !scan(sub(season)).isEmpty()) return fromFolder(sub(season), preferred, last);
         }
         if (!scan(folder).isEmpty()) return fromFolder(folder, preferred, last);
         if (single != null && single.isFile()) return single.getPath();
@@ -354,9 +362,10 @@ final class WallpaperRotator {
         motion.bringToFront();
         // Drawn scenes may move; photos stay still.
         String[] parts = photo ? null : current.split(":");
-        String kind = moving && parts != null && parts.length == 4
-                ? SeasonArt.motion(parts[1], Integer.parseInt(parts[2])) : Motion.NONE;
-        motion.setMotion(kind, parts == null ? Motion.NONE : parts[1], parts == null ? 0 : Long.parseLong(parts[3]));
+        boolean art = parts != null && parts.length == 4;
+        String kind = moving && art ? SeasonArt.motion(parts[1], Integer.parseInt(parts[2])) : Motion.NONE;
+        motion.setMotion(kind, art ? parts[1] : Motion.NONE, art ? Integer.parseInt(parts[2]) : 0,
+                art ? Long.parseLong(parts[3]) : 0);
         if (running) wake();
         front = 1 - front;
         if (!fade || old.getVisibility() != View.VISIBLE) {
