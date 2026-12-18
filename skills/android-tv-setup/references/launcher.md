@@ -127,20 +127,24 @@ The black frames before the first one are the process start; skeletons cannot co
   forest; Easter, Palm Sunday to Easter Monday, worked out per year: eggs, bunny, basket; each switchable in config.xml).
   Outside the holidays two extra themes mix in (`wallpaper_extra_themes`, `wallpaper_extra_percent`, default 33%):
   space (twin suns, ringed planet, fleet, crossed beams) and fantasy (castle, wanderer and wolf, swamp, burning forest).
-  All drawings are generic; no film or game characters, logos or designs. It draws a different scene from the last
+  A third theme, cinema (movie palace, drive-in, premiere night, rainy street, projection booth), can stand in for
+  the seasons on ordinary days: `wallpaper_everyday` = `cinema` (default `season`); holidays still take over and
+  space/fantasy still mix in. All drawings are generic; no film or game characters, logos or designs. It draws a different scene from the last
   one, with a new arrangement, at every change:
   every `wallpaper_interval_min` minutes while Home is on screen, and on each return to Home. The season follows the
   TV's time zone (`wallpaper_hemisphere` auto/north/south; southern: Dec-Feb is summer). Nothing runs while an app is open.
 - Own photos: push them into a folder per season under `/sdcard/Android/data/com.cleantv.launcher/files/wallpapers/`
-  (`christmas/`, `halloween/`, `easter/`, `summer/`, `autumn/`, `winter/`, `spring/`, and `space/`, `fantasy/`
-  for the extra themes), or straight into `wallpapers/` for all year. Photos for
+  (`christmas/`, `halloween/`, `easter/`, `summer/`, `autumn/`, `winter/`, `spring/`, `space/`, `fantasy/`,
+  `cinema/`), or straight into `wallpapers/` for all year. Photos for
   today beat the drawn art; new files are picked up at the next change, no restart. JPG/PNG/WebP, any size (scaled
   to the screen, EXIF rotation honoured). Example:
   `adb push C:\photos\beach\. /sdcard/Android/data/com.cleantv.launcher/files/wallpapers/summer/`
   Photos are darkened by `wallpaper_dim`; the drawn art is dark already. A single `files/wallpaper.jpg` still works.
   All switches are in the background block of config.xml (`wallpaper_builtin` false = black when there are no photos).
 - Motion: most drawn scenes have a light moving layer (`Motion`, `MotionView`): snow, leaves, petals, fireflies, bats,
-  twinkling stars or rising embers. Kept within "keep it light": at most ~110 small shapes, ~30 fps, nothing allocated
+  twinkling stars, rising embers; for cinema, dust in a flickering projector beam, sweeping searchlights, rain and
+  turning film reels (placed by `CinemaArt.stage`, shared with the drawing). Kept within "keep it light": at most
+  ~120 small shapes, ~30 fps, nothing allocated
   per frame, only while Home is on screen, and still after `wallpaper_motion_minutes` (default 10) without a key press;
   any key wakes it. Photos never move. `wallpaper_motion` false turns it off.
 - Updating an installed launcher from a newer skill: `build-install.sh` copies the source into `tvs/<model>/launcher`
